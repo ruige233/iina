@@ -46,6 +46,8 @@
 "initial.resume" = "继续播放";
 "initial.open" = "打开…";
 "initial.want_to_rollback" = "是否需要回滚到上一稳定版本？";
+"initial.recent.disabled" = "播放历史记录已关闭";
+"initial.recent.empty" = "没有最近播放的项目";
 
 // Inspector Window
 "inspector.error" = "错误";

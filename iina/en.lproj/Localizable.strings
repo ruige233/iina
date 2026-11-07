@@ -46,6 +46,8 @@
 "initial.resume" = "Resume";
 "initial.open" = "Open…";
 "initial.want_to_rollback" = "Want to rollback?";
+"initial.recent.disabled" = "Playback history is turned off";
+"initial.recent.empty" = "No recent items";
 
 // Inspector Window
 "inspector.error" = "Error";
