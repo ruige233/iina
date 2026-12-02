@@ -83,7 +83,7 @@ LaunchAgent (com.ruige233.iina-patched-update, 每天 11:30 + 登录时)
 ## 踩过的坑
 
 - **SwiftPM 缓存目录**：`xcodebuild` 解析依赖时要在 `~/Library/Caches/org.swift.swiftpm/manifests/ManifestLoading` 写 `.dia`，目录不存在直接 `exit 74`。`HOME=` 覆盖没用（Xcode 走 passwd 解析），只能 `mkdir -p`（`build.sh` 里已经做了）。同理 DerivedData 放在仓库内（`-derivedDataPath .build-dd`），不写 `~/Library/Developer`。
-- **变量后面紧跟全角标点会报 unbound variable**：`set -u` 下 `$DST（已安装…）` 会被当成名为 `DST（` 的变量；一律写 `${DST}（…）`。
+- **变量后面紧跟全角标点会报 unbound variable**：`set -u` 下 `$DST（已安装…）` 会被当成名为 `DST（` 的变量；一律写 `${DST}（…）`。守护脚本就被这条绊过一次：`say "构建中（几分钟，日志 $LOG）…"` 里的 `$LOG）` 让工人在构建前一刻以 `LOG\357\274\211: unbound variable` 静默退出，日志里看不出所以然（错误只在终端窗口里）。
 - **`--deep` 签名会污染嵌套 bundle**：手工签名时代（`other/clt-build/`）踩过；现在 `xcodebuild` 按 `Deployment.xcconfig` 的 `CODE_SIGN_IDENTITY = -` 自己处理，不用手签。
 - **`set -u` + bash 3.2**：没有 `mapfile`，循环读文件用 `while IFS= read -r`。
 

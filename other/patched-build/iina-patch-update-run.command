@@ -62,7 +62,7 @@ trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 echo "IINA 补丁构建 · $(date '+%Y-%m-%d %H:%M:%S')"
 echo
 
-[ -d "$WORK" ] || die "缺少构建副本 $WORK，请跑 other/patched-build/setup-launchagent.sh"
+[ -d "$WORK" ] || die "缺少构建副本 ${WORK}，请跑 other/patched-build/setup-launchagent.sh"
 cd "$WORK" || die "进不去 $WORK"
 
 # 上游（官方）最新的正式版本 tag，忽略 beta/nightly。
@@ -111,9 +111,9 @@ else
   say "补丁重打完成"
 fi
 
-say "构建中（几分钟，日志 $LOG）…"
+say "构建中（几分钟，日志 ${LOG}）…"
 if ! "$WORK/other/patched-build/build.sh" >> "$LOG" 2>&1; then
-  die "${LATEST_TAG} 构建失败，仍在使用原来的 app（日志见 $LOG）"
+  die "${LATEST_TAG} 构建失败，仍在使用原来的 app（日志见 ${LOG}）"
 fi
 
 say "安装到 /Applications/IINA.app …"

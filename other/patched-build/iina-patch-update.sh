@@ -27,7 +27,7 @@ mkdir -p "$STATE_DIR" "$(dirname "$LOG")"
 
 log() { printf '%s [探测] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG"; }
 
-[ -d "$WORK" ] || { log "缺少构建副本 $WORK，请跑 other/patched-build/setup-launchagent.sh"; exit 0; }
+[ -d "$WORK" ] || { log "缺少构建副本 ${WORK}，请跑 other/patched-build/setup-launchagent.sh"; exit 0; }
 
 # 上游最新正式版本 tag（忽略 beta/nightly）。本机走 127.0.0.1:1082 代理，偶尔 503，
 # 重试两次即可 —— 失败就安静等下一个周期，网络抖动不该打扰用户。
@@ -68,7 +68,7 @@ if [ -d "$LOCK" ]; then
   rmdir "$LOCK" 2>/dev/null || true
 fi
 
-[ -x "$WORKER" ] || { log "缺少可执行的 $WORKER，请重跑 setup-launchagent.sh"; exit 0; }
+[ -x "$WORKER" ] || { log "缺少可执行的 ${WORKER}，请重跑 setup-launchagent.sh"; exit 0; }
 
 log "发现新版本 ${LATEST_TAG}（当前 ${INSTALLED_TAG:-未知}），在终端里启动更新"
 open -a Terminal "$WORKER"
