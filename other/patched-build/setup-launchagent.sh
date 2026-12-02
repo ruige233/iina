@@ -4,7 +4,8 @@
 #
 #   1. 在 ~/Library/Application Support/iina-patched/work 建一份 fork 的克隆
 #      （放这里是因为 TCC 不让后台进程读 ~/Documents）
-#   2. 装 iina-patch-update.sh 与 LaunchAgent，每天 11:30 + 每次登录检查一次
+#   2. 装 iina-patch-update.sh（探测器）与 iina-patch-update-run.command（工人），
+#      加 LaunchAgent，每天 11:30 + 每次登录检查一次
 #
 # 卸载：bash setup-launchagent.sh --uninstall
 #
@@ -63,8 +64,12 @@ else
 fi
 
 # 3. 铺脚本 + LaunchAgent。
+#    探测器跑在 launchd 里（只做 git ls-remote）；真正的构建放在终端窗口里跑，
+#    因为 xcodebuild 在 launchd 拉起的进程里会在 script build phase 报
+#    `error: Operation not permitted (1)`，在终端里跑则正常。
 cp "$HERE/iina-patch-update.sh" "$STATE_DIR/iina-patch-update.sh"
-chmod +x "$STATE_DIR/iina-patch-update.sh"
+cp "$HERE/iina-patch-update-run.command" "$STATE_DIR/iina-patch-update-run.command"
+chmod +x "$STATE_DIR/iina-patch-update.sh" "$STATE_DIR/iina-patch-update-run.command"
 
 cat > "$PLIST" <<PLISTEOF
 <?xml version="1.0" encoding="UTF-8"?>

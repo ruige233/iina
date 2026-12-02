@@ -16,7 +16,7 @@
 所以本补丁做了两件事：
 
 1. **在 app 里关掉 Sparkle**（`AppDelegate.swift`）：`feedURLString` 指向不存在的域名，启动时把「自动检查更新」「自动下载」关掉，并把菜单里的「检查更新…」换成一句说明。
-2. **把"跟随官方"搬到外面**：`iina-patch-update.sh` 定时检查上游 tag，有新版本就 rebase 补丁 → 重新构建 → 装回 `/Applications`。
+2. **把"跟随官方"搬到外面**：`iina-patch-update.sh` 定时检查上游 tag，有新版本就在终端里 rebase 补丁 → 重新构建 → 装回 `/Applications`。
 
 ---
 
@@ -43,19 +43,26 @@
 
 ```
 LaunchAgent (com.ruige233.iina-patched-update, 每天 11:30 + 登录时)
-  └─ ~/Library/Application Support/iina-patched/iina-patch-update.sh
-       ├─ git ls-remote upstream 'v*'           取官方最新正式 tag（失败重试 4 次）
+  └─ iina-patch-update.sh（探测器，只做廉价判断）
+       ├─ git ls-remote upstream 'v*'           取官方最新正式 tag（失败重试 2 次）
        ├─ 和 installed-tag 比                    一样 → 直接退出，什么都不做
-       ├─ 在 work/ 副本里
-       │    git checkout -B patched origin/develop      fork 上的补丁分支
-       │    git rebase --onto <新tag> <旧tag> patched    补丁搬到新基线上
-       ├─ work/other/patched-build/build.sh             xcodebuild
-       └─ install.sh                                    装回 /Applications
+       └─ open -a Terminal iina-patch-update-run.command
+            └─ iina-patch-update-run.command（工人，在终端窗口里跑）
+                 ├─ 拉 fork 与 <新tag>
+                 ├─ 在 work/ 副本里
+                 │    git checkout -B patched origin/develop      fork 上的补丁分支
+                 │    git rebase --onto <新tag> <旧tag> patched    补丁搬到新基线上
+                 ├─ work/other/patched-build/build.sh             xcodebuild
+                 └─ install.sh                                    装回 /Applications
 ```
+
+**为什么拆成两个？** `xcodebuild` 在 launchd 直接拉起的进程里必然失败：准备 script build phase 时报 `error: Operation not permitted (1)`（`iina` 的两条 Copy 脚本 + Sparkle 的一条，正好一个阶段一条）。换 `-derivedDataPath`、清环境变量、直接调 `/usr/bin/xcrun xcodebuild`、甚至让 launchd 自己跑 `sandbox-exec` 都试过，只有**由 Aqua 会话里的终端去跑**才正常。所以探测器只做 `git ls-remote`，真正的构建交给 `open -a Terminal` 打开的窗口跑 —— 顺带也让人看得见进度。
+
+终端窗口在检查到新版本时才会出现（官方发正式版才发生，几个月一次），跑完保留输出，看一眼关掉即可。
 
 - **`work/` 是独立克隆**（`~/Library/Application Support/iina-patched/work`，上游是 `origin/develop`）。必须这样：仓库本体在 `~/Documents` 下，而 TCC 不允许 launchd 后台进程读 `Documents`，直接操作仓库会得到 `fatal: Unable to read current working directory: Operation not permitted`。
 - **rebase 失败或构建失败一律回滚**，`/Applications` 里能用的那一份不动，只发一条通知让你人工处理。
-- 状态文件：`~/Library/Application Support/iina-patched/installed-tag`（记住已经装好的是哪个 tag）、`update.lock`（防并发）。
+- 状态文件：`~/Library/Application Support/iina-patched/installed-tag`（记住已经装好的是哪个 tag）、`failed-tag`（刚失败的 tag，探测器 24 小时内不再弹终端）、`update.lock`（防并发，超过 3 小时视为残留）。
 - 日志：`~/Library/Logs/iina-patched-update.log`（脚本）、`~/Library/Logs/iina-patched-update.launchd.log`（launchd 的 stdout/stderr）。
 
 **注意 fork 本身不会自动更新**：守护只在本地副本里 rebase，不往 GitHub 推。所以 `ruige233/iina` 上的 `develop` 仍停留在最后一次手动推送的基线，这是有意的（推送需要你的凭据，后台任务不该碰）。想让远端跟上，手动 `git fetch upstream && git rebase --onto <新tag> <旧tag> develop && git push`。
@@ -100,8 +107,9 @@ tail -30 ~/Library/Logs/iina-patched-update.log
 # LaunchAgent 状态
 launchctl print "gui/$(id -u)/com.ruige233.iina-patched-update" | grep -E "state|last exit"
 
-# 手动跑一次（在终端里，可看 stderr）
+# 手动跑一次（在终端里，可看 stderr）——探测器只判断，动手的是下面那个
 bash ~/Library/Application\ Support/iina-patched/iina-patch-update.sh
+bash ~/Library/Application\ Support/iina-patched/iina-patch-update-run.command
 
 # 现在装的是哪个版本、谁签的
 plutil -p /Applications/IINA.app/Contents/Info.plist | grep -E "ShortVersion|CFBundleVersion"
