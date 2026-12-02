@@ -124,6 +124,9 @@
 "osc.1ms" = "1 millisecond";
 
 // QuickSettingViewController.swift
+"patched_build.update_notice.title" = "This is a build with local changes";
+"patched_build.update_notice.message" = "Automatic updates are off, because an official update would replace this build and drop the local changes.\n\nTo follow new official releases, run iina-patch-update.sh in ~/Library/Application Support/iina-patched.";
+
 "quicksetting.item_default" = "Default";
 "quicksetting.item_none" = "None";
 "quicksetting.hwdec" = "Hardware Decoding";

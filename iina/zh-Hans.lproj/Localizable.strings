@@ -124,6 +124,9 @@
 "osc.1ms" = "1毫秒";
 
 // QuickSettingViewController.swift
+"patched_build.update_notice.title" = "这是带本地修改的自定义构建";
+"patched_build.update_notice.message" = "自动更新已关闭：官方更新会覆盖这个构建并丢掉本地修改。\n\n要跟随官方新版本，请运行 ~/Library/Application Support/iina-patched 里的 iina-patch-update.sh。";
+
 "quicksetting.item_default" = "默认";
 "quicksetting.item_none" = "无";
 "quicksetting.hwdec" = "硬件解码";

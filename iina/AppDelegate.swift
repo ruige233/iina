@@ -179,8 +179,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
   // MARK: - SPUUpdaterDelegate
   @IBOutlet var updaterController: SPUStandardUpdaterController!
 
+  /// This build is produced by `other/patched-build/`, is signed ad-hoc and carries local changes
+  /// that the official release does not have. Letting Sparkle update it would replace the binary
+  /// with the official one and silently drop those changes, so the feed is pointed at a domain that
+  /// does not resolve: no check can ever succeed and no official build can be installed.
+  private static let patchedBuildFeedURL = "https://patched-build.invalid/appcast.xml"
+
   func feedURLString(for updater: SPUUpdater) -> String? {
-    return Preference.bool(for: .receiveBetaUpdate) ? AppData.appcastBetaLink : AppData.appcastLink
+    return AppDelegate.patchedBuildFeedURL
   }
 
   // MARK: - App Delegate
@@ -361,6 +367,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     // see https://sparkle-project.org/documentation/api-reference/Classes/SPUUpdater.html#/c:objc(cs)SPUUpdater(im)clearFeedURLFromUserDefaults
     updaterController.updater.clearFeedURLFromUserDefaults()
+
+    // A patched build must never be replaced by an official update, see `patchedBuildFeedURL`.
+    updaterController.updater.automaticallyChecksForUpdates = false
+    updaterController.updater.automaticallyDownloadsUpdates = false
+    adaptUpdateMenuItemForPatchedBuild()
 
     // show alpha in color panels
     NSColorPanel.shared.showsAlpha = true
@@ -1268,6 +1279,39 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
   /// "record playback history" off, because that switch promises a history, not merely a hidden
   /// list: once it is off the stored entries must be gone and must not come back when it is
   /// turned on again.
+  // MARK: - Patched build: keep Sparkle away
+
+  /// Rewires Sparkle's "Check for Updates…" item (wired to `checkForUpdates:` in MainMenu.xib) into a
+  /// notice, because this build cannot be updated by Sparkle without losing the local changes.
+  private func adaptUpdateMenuItemForPatchedBuild() {
+    var rewired = 0
+    func walk(_ menu: NSMenu) {
+      for item in menu.items {
+        if let action = item.action, NSStringFromSelector(action) == "checkForUpdates:" {
+          item.action = #selector(showPatchedBuildUpdateNotice(_:))
+          item.target = self
+          rewired += 1
+        }
+        if let submenu = item.submenu {
+          walk(submenu)
+        }
+      }
+    }
+    if let mainMenu = NSApp.mainMenu {
+      walk(mainMenu)
+    }
+    Logger.log("Patched build: Sparkle update checks are off, rewired \(rewired) \"Check for Updates\" menu item(s)", level: .warning)
+  }
+
+  /// Tells the user how this build is kept up to date, instead of running Sparkle.
+  @objc private func showPatchedBuildUpdateNotice(_ sender: Any?) {
+    let alert = NSAlert()
+    alert.messageText = NSLocalizedString("patched_build.update_notice.title", comment: "Custom build update notice")
+    alert.informativeText = NSLocalizedString("patched_build.update_notice.message", comment: "Custom build update notice")
+    alert.addButton(withTitle: NSLocalizedString("general.ok", comment: "OK"))
+    alert.runModal()
+  }
+
   /// - Parameter reason: Why the history is being cleared, used for logging.
   func clearAllPlaybackHistory(logReason reason: String) {
     Logger.log("Clearing all playback history: \(reason)")
