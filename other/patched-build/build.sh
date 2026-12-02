@@ -25,10 +25,13 @@ if [ -z "$DYLIB_SRC" ]; then
 fi
 
 mkdir -p deps/lib deps/executable
+# 直接把官方 app 的 Frameworks 里所有 dylib 都复制过来：pbxproj 里的文件名写法不一致
+# （有的加引号、有的靠 -l 参数），逐个匹配容易漏（luajit 就这么漏过），全量更省事也更稳。
 copied=0
-for name in $(grep -o 'path = deps/lib/[^;]*' iina.xcodeproj/project.pbxproj | sed 's|path = deps/lib/||'); do
+for src in "$DYLIB_SRC"/*.dylib; do
+  name="$(basename "$src")"
   if [ ! -f "deps/lib/$name" ]; then
-    cp "$DYLIB_SRC/$name" "deps/lib/$name"
+    cp "$src" "deps/lib/$name"
     copied=$((copied + 1))
   fi
 done
