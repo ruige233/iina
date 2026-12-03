@@ -26,7 +26,7 @@
 # 只构建，产物在 <repo>/.build-dd/Build/Products/Release/IINA.app
 ./other/patched-build/build.sh
 
-# 构建 + 装到 /Applications/IINA.app（官方版自动备份成 IINA.app.official）
+# 构建 + 装到 /Applications/IINA.app（官方版自动备份到 ~/Library/Application Support/iina-patched/backups.noindex/IINA-official.app）
 ./other/patched-build/install.sh
 ./other/patched-build/install.sh --rebuild     # 强制重新构建
 
@@ -73,7 +73,7 @@ LaunchAgent (com.ruige233.iina-patched-update, 每天 11:30 + 登录时)
 
 | 东西 | 从哪来 |
 |---|---|
-| `deps/lib/*.dylib`（43 个，约 106MB） | `build.sh` 自动从 `/Applications/IINA.app.official`（或已装 app）复制。官方下载源 `https://iina.io/dylibs/*` 已失效（403/404） |
+| `deps/lib/*.dylib`（43 个，约 106MB） | `build.sh` 自动从 `~/Library/Application Support/iina-patched/backups.noindex/IINA-official.app`（或已装 app）复制。官方下载源 `https://iina.io/dylibs/*` 已失效（403/404） |
 | `deps/executable/youtube-dl` | 同上，从 app 的 `Contents/MacOS/youtube-dl` 复制 |
 
 两个路径都写进了 `.git/info/exclude`（本地忽略，不产生要 rebase 的 `.gitignore` 改动）。
@@ -116,5 +116,5 @@ plutil -p /Applications/IINA.app/Contents/Info.plist | grep -E "ShortVersion|CFB
 codesign -dv /Applications/IINA.app 2>&1 | grep TeamIdentifier   # not set = 我们的 ad-hoc 构建
 
 # 还原成官方版
-rm -rf /Applications/IINA.app && mv /Applications/IINA.app.official /Applications/IINA.app
+rm -rf /Applications/IINA.app && mv "$HOME/Library/Application Support/iina-patched/backups.noindex/IINA-official.app" /Applications/IINA.app
 ```

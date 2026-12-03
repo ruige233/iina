@@ -2,8 +2,9 @@
 #
 # 把构建好的补丁版装上 /Applications/IINA.app。
 #
-# 官方版保留在 /Applications/IINA.app.official（首次安装时自动建立），想还原就
-#   rmdir /Applications/IINA.app && mv /Applications/IINA.app.official /Applications/IINA.app
+# 官方版备份在 ~/Library/Application Support/iina-patched/backups.noindex/IINA-official.app
+# （首次安装时自动建立；放 .noindex 目录里是为了不被 Spotlight 索引），想还原就
+#   rm -rf /Applications/IINA.app && mv "<备份路径>" /Applications/IINA.app
 #
 # 用法：
 #   ./install.sh            构建（若产物已存在则跳过）后安装
@@ -15,7 +16,17 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 SRC="$ROOT/.build-dd/Build/Products/Release/IINA.app"
 DST="/Applications/IINA.app"
-OFFICIAL="/Applications/IINA.app.official"
+STATE_DIR="$HOME/Library/Application Support/iina-patched"
+BACKUPS="$STATE_DIR/backups.noindex"
+OFFICIAL="$BACKUPS/IINA-official.app"
+
+# 老位置（/Applications/IINA.app.official）会让 Spotlight 里出现多余的 IINA，迁走。
+LEGACY_OFFICIAL="/Applications/IINA.app.official"
+if [ -d "$LEGACY_OFFICIAL" ]; then
+  mkdir -p "$BACKUPS"
+  [ -d "$OFFICIAL" ] || mv "$LEGACY_OFFICIAL" "$OFFICIAL"
+  [ -d "$LEGACY_OFFICIAL" ] && rm -rf "$LEGACY_OFFICIAL"
+fi
 
 if [ "${1:-}" = "--rebuild" ] || [ ! -d "$SRC" ]; then
   "$HERE/build.sh"
@@ -28,6 +39,7 @@ if [ ! -d "$OFFICIAL" ]; then
   team="$(codesign -dv "$DST" 2>&1 | awk -F= '/TeamIdentifier/ {print $2}')"
   if [ -n "$team" ] && [ "$team" != "not set" ]; then
     echo "备份官方版到 $OFFICIAL"
+    mkdir -p "$BACKUPS"
     rm -rf "$OFFICIAL"
     ditto "$DST" "$OFFICIAL"
   fi

@@ -13,14 +13,15 @@ cd "$ROOT"
 # 1. dylib 与 youtube-dl 不进仓库（100MB+），首次构建时从机器上已有的官方 app 复制。
 #    官方下载源 https://iina.io/dylibs/* 已失效（403/404），只能用这个办法。
 DYLIB_SRC=""
-for cand in /Applications/IINA.app.official /Applications/IINA.app; do
+OFFICIAL_BACKUP="$HOME/Library/Application Support/iina-patched/backups.noindex/IINA-official.app"
+for cand in "$OFFICIAL_BACKUP" /Applications/IINA.app.official /Applications/IINA.app; do
   if [ -d "$cand/Contents/Frameworks" ]; then
     DYLIB_SRC="$cand/Contents/Frameworks"
     break
   fi
 done
 if [ -z "$DYLIB_SRC" ]; then
-  echo "错误：找不到可复制的 dylib 来源（/Applications/IINA.app.official 或 /Applications/IINA.app）" >&2
+  echo "错误：找不到可复制的 dylib 来源（$OFFICIAL_BACKUP、/Applications/IINA.app.official 或 /Applications/IINA.app）" >&2
   exit 1
 fi
 
